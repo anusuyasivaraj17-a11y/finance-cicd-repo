@@ -21,3 +21,17 @@ Check the CloudWatch alarm, then ECS service events, then `/ecs/budget-prod` log
 
 ## Teardown
 `terraform destroy` in each workspace, then bootstrap. Production leaves a final snapshot.
+
+## Monitoring
+CloudWatch, Dashboards, `budget-prod`: 5xx errors, p95 latency, CPU and memory.
+
+## Evidence to capture
+1. A green pipeline run showing its start time and duration (target: under 15 minutes, excluding approval wait).
+2. The production approval screen.
+3. The dashboard after generating some traffic.
+4. Zero downtime: during a release, run `while true; do curl -s -o /dev/null -w '%{http_code}\n' URL/health; sleep 1; done`.
+5. Rollback: in a test release, make `/health` return 503, then capture the ECS service events and the failed pipeline run. Revert afterwards.
+   Staging fails first and blocks production. To show it on production, update the `budget-prod` service with that image by hand.
+
+## Known limits
+HTTP only and no login, so use dummy data. If the AWS account already has a GitHub OIDC provider, import it before applying bootstrap.

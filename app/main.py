@@ -1,7 +1,8 @@
 import os
 from decimal import Decimal, InvalidOperation
+
 import psycopg
-from flask import Flask, request, redirect, render_template_string
+from flask import Flask, redirect, render_template_string, request
 
 app = Flask(__name__)
 BUDGET = Decimal(os.getenv("MONTHLY_BUDGET", "50000"))

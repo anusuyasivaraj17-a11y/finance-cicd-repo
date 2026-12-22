@@ -11,3 +11,4 @@ flowchart LR
 
 Run locally: `echo DB_PASSWORD=choose-one > .env && docker compose up --build`, then open http://localhost:8000
 Deployment steps and incident handling: [runbook](docs/RUNBOOK.md)
+Monthly cost estimate: [cost](docs/COST.md)

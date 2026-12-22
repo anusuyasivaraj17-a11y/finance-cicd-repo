@@ -1,5 +1,7 @@
 import pytest
+
 from app.main import app, parse_expense
+
 
 def test_valid():
     assert parse_expense(" tea ", "20")[0] == "tea"

@@ -4,6 +4,7 @@ variable "github_repo" { type = string } # owner/name
 resource "aws_ecr_repository" "app" {
   name                 = "budget"
   image_tag_mutability = "MUTABLE"
+  force_delete         = true
 }
 resource "aws_iam_openid_connect_provider" "gh" {
   url            = "https://token.actions.githubusercontent.com"
@@ -12,7 +13,7 @@ resource "aws_iam_openid_connect_provider" "gh" {
 resource "aws_iam_role" "deploy" {
   name = "budget-github"
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
-    Effect = "Allow", Action = "sts:AssumeRoleWithWebIdentity"
+    Effect    = "Allow", Action = "sts:AssumeRoleWithWebIdentity"
     Principal = { Federated = aws_iam_openid_connect_provider.gh.arn }
     Condition = { StringEquals = {
       "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"

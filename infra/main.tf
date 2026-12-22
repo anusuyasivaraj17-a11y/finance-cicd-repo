@@ -220,3 +220,13 @@ resource "aws_ecs_service" "web" {
   depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.db, aws_iam_role_policy.secret]
 }
 output "url" { value = "http://${aws_lb.lb.dns_name}" }
+resource "aws_cloudwatch_dashboard" "d" {
+  dashboard_name = local.name
+  dashboard_body = jsonencode({ widgets = [for i, k in ["errors", "latency", "cpu", "memory"] : {
+    type = "metric", x = (i % 2) * 12, y = floor(i / 2) * 6, width = 12, height = 6
+    properties = {
+      title   = k, region = "ap-south-1", view = "timeSeries", period = 60, stat = local.alarms[k].stat
+      metrics = [concat([local.alarms[k].ns, local.alarms[k].m], flatten([for n, v in local.alarms[k].dim : [n, v]]))]
+    }
+  }] })
+}

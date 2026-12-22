@@ -1,0 +1,9 @@
+.git
+.env
+.github
+infra
+docs
+tests
+__pycache__
+*.tfstate*
+.terraform
