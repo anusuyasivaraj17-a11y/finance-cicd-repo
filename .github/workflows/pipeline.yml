@@ -1,0 +1,38 @@
+name: pipeline
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read, id-token: write}
+env: {AWS_REGION: ap-south-1}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt ruff pytest pip-audit
+      - run: ruff check app tests
+      - run: python -m pytest
+      - run: pip-audit -r requirements.txt
+      - run: docker build -t budget:ci .
+  build:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: {role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: "${{ env.AWS_REGION }}"}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - run: |
+          docker build -t ${{ vars.ECR_REPO }}:${{ github.sha }} .
+          docker push ${{ vars.ECR_REPO }}:${{ github.sha }}
+  staging:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    with: {environment: staging, cluster: budget-staging}
+  production:
+    needs: staging
+    uses: ./.github/workflows/deploy.yml
+    with: {environment: production, cluster: budget-prod}

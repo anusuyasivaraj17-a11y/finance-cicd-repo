@@ -1,0 +1,30 @@
+name: deploy
+on:
+  workflow_call:
+    inputs:
+      environment: {type: string, required: true}
+      cluster: {type: string, required: true}
+permissions: {contents: read, id-token: write}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: ${{ inputs.cluster }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: {role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: ap-south-1}
+      - run: aws ecs describe-task-definition --task-definition ${{ inputs.cluster }} --query taskDefinition > td.json
+      - id: td
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with: {task-definition: td.json, container-name: web, image: "${{ vars.ECR_REPO }}:${{ github.sha }}"}
+      - id: rollout
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.td.outputs.task-definition }}
+          cluster: ${{ inputs.cluster }}
+          service: web
+          wait-for-service-stability: true
+      - name: Fail if ECS rolled back
+        run: |
+          live=$(aws ecs describe-services --cluster ${{ inputs.cluster }} --services web --query 'services[0].taskDefinition' --output text)
+          test "$live" = "${{ steps.rollout.outputs.task-definition-arn }}"

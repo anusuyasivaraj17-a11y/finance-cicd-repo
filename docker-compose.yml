@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports: ["8000:8000"]
+    environment: {DB_HOST: db, DB_PASSWORD: "${DB_PASSWORD:?set in .env}"}
+    depends_on: {db: {condition: service_healthy}}
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: budget, POSTGRES_DB: budget, POSTGRES_PASSWORD: "${DB_PASSWORD}"}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD","pg_isready","-U","budget"], interval: 5s, retries: 10}
+volumes: {data: {}}
